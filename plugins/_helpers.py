@@ -1,6 +1,39 @@
 """Internal line-filtering helpers shared by built-in plugins (ignored by discovery)."""
 
-from typing import Callable, List
+import re
+from typing import Any, Callable, Dict, List
+
+
+def extract_plain_text(event: Dict[str, Any]) -> str:
+    """Extract plain text from a OneBot v11 message event, stripping CQ/at segments."""
+    msg = event.get("message")
+    if isinstance(msg, list):
+        parts: List[str] = []
+        for seg in msg:
+            if isinstance(seg, dict) and seg.get("type") == "text":
+                txt = str((seg.get("data") or {}).get("text") or "")
+                if txt:
+                    parts.append(txt)
+        return "".join(parts).strip()
+    raw = str(event.get("raw_message") or "")
+    raw = re.sub(r"\[CQ:[^\]]+\]", "", raw)
+    return raw.strip()
+
+
+def is_bot_mentioned(event: Dict[str, Any], ctx: Dict[str, Any]) -> bool:
+    """Return True if the OneBot message event explicitly @-mentions the bot."""
+    bot_qq = str(ctx.get("bot_qq_id") or event.get("self_id") or "").strip()
+    if not bot_qq:
+        return False
+    msg = event.get("message")
+    if isinstance(msg, list):
+        for seg in msg:
+            if isinstance(seg, dict) and seg.get("type") == "at":
+                qq = str((seg.get("data") or {}).get("qq") or "").strip()
+                if qq == bot_qq:
+                    return True
+    raw = str(event.get("raw_message") or (msg if isinstance(msg, str) else "") or "")
+    return bool(re.search(rf"\[CQ:at,[^\]]*qq={re.escape(bot_qq)}(?:[,\]])", raw))
 
 
 def strip_markdown_items(
