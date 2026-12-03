@@ -49,7 +49,7 @@
 
 ### 方式一：直接下载一键懒人包（推荐）
 
-前往本仓库的 **[Releases](https://github.com/hlulu123/qq-bot-hakimi/releases)** 页面下载对应平台压缩包（已内置打好补丁的 `cc-connect` 二进制与双击一键安装向导）：
+前往本仓库的 **[Releases](https://github.com/s7yyyy/qq-bot-hakimi-mjs/releases)** 页面下载对应平台压缩包（已内置打好补丁的 `cc-connect` 二进制与双击一键安装向导）：
 
 - **macOS（Apple Silicon + Intel 通用版）**：`QQ机器人-哈基米-macOS-通用版.dmg` 或 `.zip`
   - 详细部署说明见 [installer/macos/部署指南-macOS.md](./installer/macos/%E9%83%A8%E7%BD%B2%E6%8C%87%E5%8D%97-macOS.md)
@@ -134,6 +134,8 @@ QQ ⇄ NapCat（Docker 容器或 Windows 原生版，端口只绑 127.0.0.1：30
 - **四大分类**：群聊触发与互动（主动潜水冒泡 / 模糊昵称唤醒 / 跟风复读 / QQ 互动与群管动作）、记忆与历史检索（长期记忆检索注入 / 跨会话对话续接 / 后台记忆自动提炼 / 夜间记忆整理 Sleep / 聊天记录自助翻查）、多模态与联网能力（图片与表情包视觉理解 / 只读联网搜索）、提示词与体验增强（每轮风格强化与口癖防重 / 扩展群聊上下文窗口 / 人设少样本对话示例 / 长回复合并转发卡片）。
 - **一键场景预设**：内置「极简省流模式」「日常省流均衡」「活跃群聊均衡」「全功能完整模式」，可直观查看单轮提示词、沙盒指令与后台模型调用的预计 Token 节省量。
 - **后续扩展规范**：新增非必要功能只需复制 `plugins/_template.py.example` 到 `plugins/<插件名>.py` 并继承 `bot_plugins.BotPlugin`（详见 `plugins/README.md`），无需改动核心文件，在「插件管理」点击「重新扫描插件目录」即可直接管理开关与参数。
+- **NapCat `.mjs` 插件一键转 `.py`（`转换mjs插件为py.bat`）**：由于新版 NapCat（`4.18.x`）内置官方插件白名单限制，可将任意第三方 NapCat `.mjs` 插件（单文件或含 `package.json` 的插件目录）直接拖到根目录 `转换mjs插件为py.bat` 上，通过 [`scripts/convert_mjs_plugin.py`](./scripts/convert_mjs_plugin.py) 与 [`plugins/_napcat_mjs_shim.mjs`](./plugins/_napcat_mjs_shim.mjs) 生成 `plugins/*.py` 在 `ws-guard` 网关层运行（零 LLM Token 开销，默认群聊需 `@机器人` 触发）。
+- **内置 Pixiv 搜图插件（`plugins/pixiv_search.py`）**：独立实现 `/pixiv <关键词/PID>`、`/搜图 <关键词>`、`/pixiv排行 [日榜/周榜/月榜]`，支持合并转发卡片与全年龄安全模式，不依赖 NapCat 插件，默认群聊需 `@机器人` 触发、零 LLM Token 开销。
 
 ### 细粒度 QQ 动作权限管理（热生效）
 
