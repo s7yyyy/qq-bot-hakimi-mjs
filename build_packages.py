@@ -382,9 +382,12 @@ def _touch_gitkeep(path):
             f.write("")
 
 
-def _ensure_cc_connect_binaries(rebuild=False):
+def _ensure_cc_connect_binaries(rebuild=False, windows_only=False):
     mac_bin = os.path.join(BIN_DIR, "cc-connect-darwin-universal")
     win_bin = os.path.join(BIN_DIR, "cc-connect-windows-amd64.exe")
+    if windows_only and not rebuild and os.path.isfile(win_bin):
+        print(f"[build] 复用已编译的 Windows cc-connect 二进制: {win_bin}")
+        return None, win_bin
     patch_file = os.path.join(PROJECT_DIR, "patches", "cc-connect-local.patch")
     if not rebuild and os.path.isfile(mac_bin) and os.path.isfile(win_bin):
         if os.path.isfile(patch_file):
@@ -458,6 +461,9 @@ def _stage_common(stage_root):
         os.path.join(PROJECT_DIR, "plugins"),
         os.path.join(stage_root, "plugins"),
     )
+    convert_script = os.path.join(PROJECT_DIR, "scripts", "convert_mjs_plugin.py")
+    if os.path.isfile(convert_script):
+        _copy_file(convert_script, os.path.join(stage_root, "scripts", "convert_mjs_plugin.py"))
 
     # 2. WebUI
     _copy_tree_filtered(
@@ -714,31 +720,35 @@ def main():
     parser = argparse.ArgumentParser(description="构建 QQ 机器人「哈基米」macOS 与 Windows 懒人安装包")
     parser.add_argument("--rebuild-go", action="store_true", help="强制重新交叉编译 cc-connect 二进制")
     parser.add_argument("--no-dmg", action="store_true", help="跳过 macOS .dmg 生成，仅生成 .zip")
+    parser.add_argument("--windows-only", action="store_true", help="仅构建 Windows x64 懒人包")
     args = parser.parse_args()
 
-    mac_bin, win_bin = _ensure_cc_connect_binaries(rebuild=args.rebuild_go)
+    mac_bin, win_bin = _ensure_cc_connect_binaries(
+        rebuild=args.rebuild_go, windows_only=args.windows_only
+    )
     os.makedirs(DIST_DIR, exist_ok=True)
 
     artifacts = []
 
     with tempfile.TemporaryDirectory(prefix="qqbot-stage-") as tmp_root:
-        # ---- macOS ----
-        mac_stage_parent = os.path.join(tmp_root, "mac")
-        mac_stage = os.path.join(mac_stage_parent, PKG_FOLDER_NAME)
-        os.makedirs(mac_stage, exist_ok=True)
-        print("[stage] 正在组装 macOS 通用版 (Apple Silicon + Intel)...")
-        _stage_macos(mac_stage, mac_bin)
-        audit_staged_package(mac_stage, "macos")
+        if not args.windows_only:
+            # ---- macOS ----
+            mac_stage_parent = os.path.join(tmp_root, "mac")
+            mac_stage = os.path.join(mac_stage_parent, PKG_FOLDER_NAME)
+            os.makedirs(mac_stage, exist_ok=True)
+            print("[stage] 正在组装 macOS 通用版 (Apple Silicon + Intel)...")
+            _stage_macos(mac_stage, mac_bin)
+            audit_staged_package(mac_stage, "macos")
 
-        mac_zip = os.path.join(DIST_DIR, MAC_ZIP_NAME)
-        create_zip_archive(mac_stage_parent, PKG_FOLDER_NAME, mac_zip, preserve_unix_perms=True)
-        artifacts.append(mac_zip)
+            mac_zip = os.path.join(DIST_DIR, MAC_ZIP_NAME)
+            create_zip_archive(mac_stage_parent, PKG_FOLDER_NAME, mac_zip, preserve_unix_perms=True)
+            artifacts.append(mac_zip)
 
-        if not args.no_dmg:
-            mac_dmg = os.path.join(DIST_DIR, MAC_DMG_NAME)
-            create_macos_dmg(mac_stage_parent, PKG_FOLDER_NAME, mac_dmg)
-            if os.path.isfile(mac_dmg):
-                artifacts.append(mac_dmg)
+            if not args.no_dmg:
+                mac_dmg = os.path.join(DIST_DIR, MAC_DMG_NAME)
+                create_macos_dmg(mac_stage_parent, PKG_FOLDER_NAME, mac_dmg)
+                if os.path.isfile(mac_dmg):
+                    artifacts.append(mac_dmg)
 
         # ---- Windows ----
         win_stage_parent = os.path.join(tmp_root, "win")
